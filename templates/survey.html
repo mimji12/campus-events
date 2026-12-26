@@ -1,0 +1,42 @@
+{% extends 'base.html' %}{% load persian %}
+{% block content %}
+{% include 'event_nav.html' %}
+<section class="panel survey">
+  <a href="{% url 'detail' event.pk %}">{{ event.title }}</a>
+  <h1>پرسش‌نامه و پاسخ‌ها</h1>
+  <div class="actions"><a href="#responses">مشاهده پاسخ‌ها ({{ responded|fa_digits }} نفر)</a></div>
+  <h2>سؤال‌های فرم ثبت‌نام <small>{{ questions|length|fa_digits }}</small></h2>
+  {% for question in questions %}
+  <div class="question">
+    <div><strong>{{ forloop.counter|fa_digits }}. {{ question.prompt }}</strong>
+      <span class="badge">{% if question.required %}الزامی{% else %}اختیاری{% endif %}</span></div>
+    {% if open %}<form method="post" action="{% url 'archive_question' event.pk question.pk %}">
+      {% csrf_token %}<button class="secondary" aria-label="بایگانی سؤال {{ forloop.counter|fa_digits }}">بایگانی</button>
+    </form>{% endif %}
+  </div>
+  {% empty %}<p>این رویداد سؤال فعالی ندارد.</p>{% endfor %}
+  {% if open %}
+  {% if questions %}<p class="helptext">بایگانی، سؤال را از فرم حذف می‌کند و پاسخ‌های قبلی را نگه می‌دارد.</p>{% endif %}
+  <form class="new-question" method="post">{% csrf_token %}
+    {{ form.non_field_errors }}{{ form.prompt.label_tag }}{{ form.prompt.errors }}{{ form.prompt }}
+    <label class="check">{{ form.required }} پاسخ الزامی باشد</label>
+    <button>افزودن سؤال</button>
+  </form>
+  {% else %}<p>مهلت تغییر پرسش‌نامه تمام شده است.</p>{% endif %}
+</section>
+<section class="panel survey" id="responses">
+  <h2>پاسخ‌های دانشجویان</h2>
+  <p>{{ responded|fa_digits }} نفر از {{ rows|length|fa_digits }} ثبت‌نام‌کننده پاسخ داده‌اند.</p>
+  {% for reg, items, answered in rows %}
+  <details {% if answered and rows|length < 4 %}open{% endif %}>
+    <summary><bdi>{{ reg.student.username }}</bdi> · {{ reg.get_status_display }}
+      <span class="badge">{% if answered %}مشاهده پاسخ‌ها{% else %}بدون پاسخ{% endif %}</span></summary>
+    {% for question, text in items %}
+      <div class="response"><strong>{{ question.prompt }}</strong>
+        {% if not question.active %}<span class="badge">بایگانی‌شده</span>{% endif %}
+        <p dir="auto">{{ text|default:"پاسخی ثبت نشده است."|linebreaksbr }}</p></div>
+    {% empty %}<p>پاسخی ثبت نشده است.</p>{% endfor %}
+  </details>
+  {% empty %}<p>هنوز کسی برای این رویداد ثبت‌نام نکرده است.</p>{% endfor %}
+</section>
+{% endblock %}

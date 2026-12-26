@@ -1,15 +1,29 @@
-{% extends 'base.html' %}{% block content %}
-<p><a href="{% url 'index' %}">← Explore events</a></p>
-<article class="panel"><span class="badge">{{ event.get_category_display }}</span><h1>{{ event.title }}</h1>
-{% if event.cancelled %}<p class="notice">Cancelled</p>{% endif %}
-<p>{{ event.description|linebreaksbr }}</p><dl><dt>Starts</dt><dd>{{ event.starts_at|date:"F j, Y H:i" }} UTC</dd>
-<dt>Ends</dt><dd>{{ event.ends_at|date:"F j, Y H:i" }} UTC</dd><dt>Location</dt><dd>{{ event.location }}</dd>
-<dt>Capacity</dt><dd>{{ remaining }} of {{ event.capacity }} seats available</dd></dl>
-{% if user.role == 'student' %}<p>Status: {% if status == 'confirmed' %}Confirmed{% elif status == 'waitlisted' %}Waitlisted · Position {{ position }}{% else %}Not registered{% endif %}</p>
-{% if open %}{% if status %}<form method="post" action="{% url 'withdraw' event.pk %}">{% csrf_token %}<button class="danger">Cancel registration</button></form>
-{% else %}<form method="post" action="{% url 'register' event.pk %}">{% csrf_token %}<button>Register</button></form>{% endif %}{% endif %}
-{% elif not user.is_authenticated %}<a class="btn" href="{% url 'login' %}">Log in to register</a>{% endif %}
-{% if owner and user.role == 'organizer' %}<div class="actions">
-<a class="btn" href="{% url 'event_edit' event.pk %}">Edit</a><a href="{% url 'participants' event.pk %}">Participants</a>
-{% if not event.cancelled %}<form method="post" action="{% url 'event_cancel' event.pk %}">{% csrf_token %}<button class="danger">Cancel event</button></form>{% endif %}</div>{% endif %}
+{% extends 'base.html' %}{% load persian %}{% block content %}
+<p><a href="{% url 'index' %}">→ بازگشت به رویدادها</a></p>
+<article class="panel">{% if event.cover %}<img class="event-photo" src="{% url 'cover' event.pk %}" alt="{{ event.title }}">{% endif %}<span class="badge">{{ event.get_category_display }}</span><h1>{{ event.title }}</h1>
+{% if event.cancelled %}<p class="notice error">لغوشده</p>{% elif not open %}<p>ثبت‌نام بسته است</p>{% endif %}
+<p>{{ event.description|linebreaksbr }}</p><dl><dt>شروع</dt><dd>{{ event.starts_at|date:"j F Y، H:i"|fa_digits }} <bdi>UTC</bdi></dd>
+<dt>پایان</dt><dd>{{ event.ends_at|date:"j F Y، H:i"|fa_digits }} <bdi>UTC</bdi></dd><dt>محل برگزاری</dt><dd>{{ event.location }}</dd>
+<dt>ظرفیت</dt><dd>{{ remaining|fa_digits }} جای خالی از {{ event.capacity|fa_digits }} نفر</dd></dl>
+{% if user.role == 'student' and not event.cancelled %}<p>وضعیت شما · {% if status == 'confirmed' %}ثبت‌نام قطعی{% elif status == 'waitlisted' %}در صف انتظار، نفر {{ position|fa_digits }}{% else %}ثبت‌نام نکرده‌اید{% endif %}</p>
+{% if open %}
+{% if survey_form.fields or not status %}
+<form id="survey" class="survey" method="post" action="{% if status %}{% url 'answers' event.pk %}{% else %}{% url 'register' event.pk %}{% endif %}">
+{% csrf_token %}
+{% if survey_form.fields %}<h2>پرسش‌نامه رویداد</h2>
+<p>برگزارکننده پاسخ‌ها را همراه نام کاربری شما می‌بیند. تا شروع رویداد می‌توانید آن‌ها را ویرایش کنید.</p>{% endif %}
+{{ survey_form.as_div }}
+<button>{% if status %}ذخیره پاسخ‌ها{% elif remaining %}ثبت‌نام{% else %}پیوستن به صف انتظار{% endif %}</button>
+</form>{% endif %}
+{% if status %}<form class="withdraw" method="post" action="{% url 'withdraw' event.pk %}">{% csrf_token %}
+{% if survey_form.fields %}<p>با لغو ثبت‌نام، پاسخ‌های شما هم حذف می‌شوند.</p>{% endif %}
+<button class="danger">لغو ثبت‌نام</button></form>{% endif %}{% endif %}
+{% elif open and not user.is_authenticated %}<a id="survey" class="btn" href="{% url 'login' %}?next={{ request.path|urlencode }}">ورود برای ثبت‌نام</a>{% endif %}
+{% if user.role == 'admin' %}<div class="actions">
+{% if not event.cancelled %}<a class="btn" href="{% url 'event_edit' event.pk %}">ویرایش رویداد و تصویر</a>{% endif %}
+<a href="{% url 'admin_events' %}">مدیریت رویدادها</a></div>
+{% elif owner and user.role == 'organizer' %}<div class="actions">
+<a class="btn" href="{% url 'survey' event.pk %}">پرسش‌نامه و پاسخ‌ها</a>
+{% if not event.cancelled %}<a class="btn" href="{% url 'event_edit' event.pk %}">ویرایش</a>{% endif %}<a href="{% url 'participants' event.pk %}">شرکت‌کنندگان</a>
+{% if not event.cancelled %}<form method="post" action="{% url 'event_cancel' event.pk %}">{% csrf_token %}<button class="danger">لغو رویداد</button></form>{% endif %}</div>{% endif %}
 </article>{% endblock %}

@@ -9,9 +9,9 @@ class CampusUserManager(UserManager):
 
 class User(AbstractUser):
     class Role(models.TextChoices):
-        STUDENT = 'student', 'Student'
-        ORGANIZER = 'organizer', 'Organizer'
-        ADMIN = 'admin', 'Admin'
+        STUDENT = 'student', 'دانشجو'
+        ORGANIZER = 'organizer', 'برگزارکننده'
+        ADMIN = 'admin', 'مدیر'
     role = models.CharField(max_length=12, choices=Role.choices, default=Role.STUDENT)
     objects = CampusUserManager()
 
@@ -24,11 +24,11 @@ class User(AbstractUser):
 
 class Event(models.Model):
     class Category(models.TextChoices):
-        WORKSHOP = 'workshop', 'Workshop'
-        SEMINAR = 'seminar', 'Seminar'
-        COMPETITION = 'competition', 'Competition'
-        TRIP = 'trip', 'Field trip'
-        OTHER = 'other', 'Other'
+        WORKSHOP = 'workshop', 'کارگاه'
+        SEMINAR = 'seminar', 'سمینار'
+        COMPETITION = 'competition', 'مسابقه'
+        TRIP = 'trip', 'بازدید علمی'
+        OTHER = 'other', 'سایر'
     owner = models.ForeignKey(User, on_delete=models.PROTECT, related_name='events')
     title = models.CharField(max_length=180)
     description = models.TextField()
@@ -43,10 +43,15 @@ class Event(models.Model):
         constraints = [models.CheckConstraint(condition=Q(capacity__gt=0), name='positive_capacity'),
                        models.CheckConstraint(condition=Q(ends_at__gt=models.F('starts_at')), name='valid_event_times')]
 
+class EventCover(models.Model):
+    event = models.OneToOneField(Event, primary_key=True, on_delete=models.CASCADE, related_name='cover')
+    image = models.BinaryField()
+
+
 class Registration(models.Model):
     class Status(models.TextChoices):
-        CONFIRMED = 'confirmed', 'Confirmed'
-        WAITLISTED = 'waitlisted', 'Waitlisted'
+        CONFIRMED = 'confirmed', 'ثبت‌نام قطعی'
+        WAITLISTED = 'waitlisted', 'در صف انتظار'
     event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name='registrations')
     student = models.ForeignKey(User, on_delete=models.PROTECT, related_name='registrations')
     status = models.CharField(max_length=12, choices=Status.choices)
@@ -54,3 +59,23 @@ class Registration(models.Model):
     class Meta:
         ordering = ['id']
         constraints = [models.UniqueConstraint(fields=['event', 'student'], name='one_registration_per_event')]
+
+
+class Question(models.Model):
+    event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name='questions')
+    prompt = models.CharField(max_length=300)
+    required = models.BooleanField(default=False)
+    active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ['id']
+
+
+class Answer(models.Model):
+    registration = models.ForeignKey(Registration, on_delete=models.CASCADE, related_name='answers')
+    question = models.ForeignKey(Question, on_delete=models.CASCADE, related_name='answers')
+    text = models.TextField(max_length=2000)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['registration', 'question'],
+                                               name='one_answer_per_registration_question')]

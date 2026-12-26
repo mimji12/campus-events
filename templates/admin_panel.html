@@ -1,11 +1,50 @@
-{% extends 'base.html' %}{% block head %}<style>
-.panel .card{margin-bottom:14px}.card form{display:flex;align-items:end;gap:12px;flex-wrap:wrap;width:100%;margin:12px 0 0}
-.card input[type=checkbox]{display:inline;width:auto;vertical-align:middle}
-</style>{% endblock %}{% block content %}<section class="panel"><h1>Administration</h1>
-<h2>User management</h2>{% for member in users %}<article class="card">
-<strong>{{ member.username }}</strong><span>{{ member.get_role_display }} · {% if member.is_active %}Active{% else %}Inactive{% endif %}</span>
-{% if member.role != 'admin' %}<form method="post" action="{% url 'admin_user' member.pk %}">{% csrf_token %}
-<label>Role<select name="role"><option value="student" {% if member.role == 'student' %}selected{% endif %}>Student</option>
-<option value="organizer" {% if member.role == 'organizer' %}selected{% endif %}>Organizer</option></select></label>
-<label><input type="checkbox" name="active" {% if member.is_active %}checked{% endif %}> Active</label><button>Update user</button></form>{% endif %}</article>
-{% empty %}<p>No users.</p>{% endfor %}</section>{% endblock %}
+{% extends 'base.html' %}{% load persian %}{% block content %}
+<div class="desk">
+<aside class="rail">
+<div class="profile"><span class="avatar">{{ user.username|first|upper }}</span><div><bdi>{{ user.username }}</bdi><p>{{ user.get_role_display }}</p></div></div>
+<nav aria-label="مدیریت">
+{% if user.role == 'admin' %}
+<a href="{% url 'admin_panel' %}" {% if section == 'users' %}aria-current="page"{% endif %}><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21v-2a7 6 0 0 1 14 0v2m0-17a4 4 0 0 1 0 8m2 2q4 1 4 7"/></svg>کاربران</a>
+<a href="{% url 'admin_events' %}" {% if section == 'events' %}aria-current="page"{% endif %}>
+{% else %}<a href="{% url 'my_events' %}" aria-current="page">{% endif %}
+<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v5m10-5v5M3 11h18m-14 5h4"/></svg>رویدادها</a>
+{% if user.role == 'organizer' %}<a href="{% url 'event_new' %}">＋ ایجاد رویداد</a>{% endif %}
+<a href="/">بازگشت به سایت ↖</a></nav></aside>
+<div class="workspace">
+<div class="heading"><h1>{{ title }}</h1><a href="{{ request.path }}">نمایش همه</a></div>
+<div class="metrics">{% for label,value in stats %}<div>{{ label }}<b>{{ value|fa_digits }}</b></div>{% endfor %}</div>
+<section class="directory">
+<form method="get" class="toolbar" role="search">
+<input type="search" name="q" value="{{ query }}" aria-label="جست‌وجو" placeholder="{% if section == 'users' %}نام کاربری یا ایمیل{% else %}عنوان رویداد یا نام برگزارکننده{% endif %}">
+<select name="filter" aria-label="فیلتر فهرست"><option value="">همه موارد</option>{% for key,label in filters %}<option value="{{ key }}" {% if selected == key %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+<button>جست‌وجو</button></form>
+{% if section == 'users' %}
+{% for member in page %}
+<article class="entry person">
+<div class="profile"><span class="avatar">{{ member.username|first|upper }}</span><div><bdi>{{ member.username }}</bdi><p><bdi>{{ member.email|default:"ایمیل ثبت نشده" }}</bdi></p></div></div>
+{% if member.role == 'admin' %}<span class="pill">مدیر سامانه</span>
+{% else %}<form method="post" action="{% url 'admin_user' member.pk %}?{{ request.GET.urlencode }}">{% csrf_token %}
+<select name="role" aria-label="نقش {{ member.username }}"><option value="student" {% if member.role == 'student' %}selected{% endif %}>دانشجو</option><option value="organizer" {% if member.role == 'organizer' %}selected{% endif %}>برگزارکننده</option></select>
+<label class="toggle"><input type="checkbox" name="active" aria-label="فعال بودن {{ member.username }}" {% if member.is_active %}checked{% endif %}>فعال</label>
+<button class="secondary" aria-label="ذخیره تغییرات {{ member.username }}">ذخیره</button></form>{% endif %}</article>
+{% empty %}<p class="empty">کاربری پیدا نشد.</p>{% endfor %}
+{% else %}
+{% for event in page %}
+<article class="entry listing">
+<div class="thumb {{ event.category }}">{% if event.has_cover %}<img loading="lazy" src="{% url 'cover' event.pk %}" alt="">{% else %}{% include 'art.html' %}{% endif %}</div>
+<div class="info"><a href="{% url 'detail' event.pk %}">{{ event.title }}</a>
+<p>{{ event.starts_at|date:"j F Y · H:i"|fa_digits }} UTC · {{ event.location }}</p>
+<p>{{ event.get_category_display }} · <bdi>{{ event.owner.username }}</bdi></p></div>
+<div class="fill">{% if event.cancelled %}<span class="red">لغوشده</span>{% elif event.starts_at <= now %}شروع‌شده{% else %}<span class="available">پیش رو</span>{% endif %}
+<p>{{ event.confirmed|fa_digits }} از {{ event.capacity|fa_digits }} نفر · صف انتظار {{ event.waiting|fa_digits }}</p>
+<progress aria-label="ظرفیت تکمیل‌شده" value="{{ event.confirmed }}" max="{{ event.capacity }}"></progress></div>
+{% if user.role == 'admin' and not event.cancelled %}
+<div class="rowlinks"><a href="{% url 'event_edit' event.pk %}">ویرایش رویداد و تصویر</a><a href="{% url 'detail' event.pk %}">جزئیات</a></div>
+{% elif user.role == 'organizer' %}<div class="rowlinks">
+{% if not event.cancelled %}<a href="{% url 'event_edit' event.pk %}">ویرایش رویداد</a>{% endif %}
+<a href="{% url 'participants' event.pk %}">شرکت‌کنندگان</a><a href="{% url 'survey' event.pk %}">پرسش‌نامه و پاسخ‌ها</a><a href="{% url 'detail' event.pk %}">جزئیات</a></div>
+{% endif %}</article>
+{% empty %}<p class="empty">رویدادی پیدا نشد.</p>{% endfor %}
+{% endif %}
+{% if page.has_other_pages %}<nav class="pager">{% if page.has_previous %}<a href="{% querystring page=page.previous_page_number %}">قبلی</a>{% endif %} صفحه {{ page.number|fa_digits }} از {{ page.paginator.num_pages|fa_digits }} {% if page.has_next %}<a href="{% querystring page=page.next_page_number %}">بعدی</a>{% endif %}</nav>{% endif %}
+</section></div></div>{% endblock %}

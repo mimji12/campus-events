@@ -1,2 +1,2 @@
-{% extends 'base.html' %}{% block content %}<section class="panel narrow"><h1>{{ title }}</h1>
-<form method="post">{% csrf_token %}{{ form.as_p }}<button>Save</button></form></section>{% endblock %}
+{% extends 'base.html' %}{% block content %}<section class="panel {% if not form.starts_at %}narrow{% endif %}"><h1>{{ title }}</h1>
+<form method="post">{% csrf_token %}{% if form.starts_at %}<p>تاریخ‌ها را میلادی و ساعت‌ها را به‌وقت جهانی (UTC) وارد کنید.</p>{% endif %}{{ form.as_div }}<button>{% if form.starts_at %}ذخیره رویداد{% else %}ایجاد حساب{% endif %}</button></form></section>{% endblock %}

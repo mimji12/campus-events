@@ -1,14 +1,14 @@
-<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{% block title %}Campus Events{% endblock %}</title>
-{% load static %}<link rel="stylesheet" href="{% static 'site.css' %}">{% block head %}{% endblock %}</head>
-<body><header><nav class="wrap"><a class="brand" href="{% url 'index' %}"><span class="mark">C</span> Campus Events</a>
-<div class="navlinks"><a href="{% url 'index' %}">Explore</a>
+{% load static %}<!doctype html>
+<html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% firstof event.title title "رویدادهای دانشگاه" %}</title>
+<link rel="stylesheet" href="{% static 'site.css' %}?v=fa2"><link rel="stylesheet" href="{% static 'management.css' %}"></head>
+<body><a class="skip" href="#main">رفتن به محتوای اصلی</a>
+<header><nav class="wrap"><a class="brand" href="/"><svg width="37" height="37" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="12" fill="#6042d9"/><path fill="#fff" d="m4 16 16-8 16 8-16 8zm7 6 9 5 9-5v6q-9 7-18 0z"/><path stroke="white" stroke-width="2" d="M34 16v11"/></svg>رویدادهای دانشگاه</a>
+<div class="links"><a {% if request.resolver_match.url_name == 'index' %}aria-current="page"{% endif %} href="/">رویدادها</a><a href="/?scope=survey#surveys">پرسش‌نامه‌ها</a>
 {% if user.is_authenticated %}
-{% if user.role != 'admin' %}<a href="{% url 'my_events' %}">My events</a>{% else %}<a href="/admin/">Admin panel</a>{% endif %}
-{% if user.role == 'organizer' %}<a href="{% url 'event_new' %}">Create event</a>{% endif %}
-<span class="identity">{{ user.username }} · {{ user.get_role_display }}</span>
-<form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="link">Log out</button></form>
-{% else %}<a href="{% url 'login' %}">Log in</a><a class="btn" href="{% url 'signup' %}">Sign up</a>{% endif %}</div></nav></header>
-<main class="wrap">{% for message in messages %}<p class="notice">{{ message }}</p>{% endfor %}{% block content %}{% endblock %}</main>
-<footer class="wrap">Campus Events · University community</footer></body></html>
+{% if user.role == 'admin' %}<a href="/admin/">پنل مدیریت</a>{% else %}<a href="{% url 'my_events' %}" {% if request.resolver_match.url_name == 'my_events' %}aria-current="page"{% endif %}>رویدادهای من</a>{% endif %}
+{% if user.role == 'organizer' %}<a href="{% url 'event_new' %}">ایجاد رویداد</a>{% endif %}{% endif %}</div>
+<div class="account">{% if user.is_authenticated %}<span><bdi>{{ user.username }}</bdi> · {{ user.get_role_display }}</span><form action="{% url 'logout' %}" method="post">{% csrf_token %}<button class="secondary">خروج</button></form>
+{% else %}<a href="{% url 'login' %}">ورود</a><a class="btn" href="{% url 'signup' %}">عضویت</a>{% endif %}</div></nav></header>
+<main id="main" class="wrap">{% for message in messages %}<p role="status" class="notice {{ message.tags }}">{{ message }}</p>{% endfor %}{% block content %}{% endblock %}</main>
+<footer class="wrap">رویدادهای دانشگاه <span>ساعت‌ها به‌وقت جهانی (UTC)</span></footer></body></html>

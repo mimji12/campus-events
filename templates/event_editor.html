@@ -1,0 +1,25 @@
+{% extends 'base.html' %}{% load static %}{% block content %}
+<a href="{% url 'my_events' %}">→ مدیریت رویدادها</a>
+<div class="heading"><h1>{{ title }}</h1></div>
+<form method="post" enctype="multipart/form-data" class="editor">{% csrf_token %}
+<section class="panel">{{ form.non_field_errors }}
+<h2>معرفی رویداد</h2>
+{{ form.title.as_field_group }}
+{{ form.description.as_field_group }}
+<p class="helptext">موضوع، مخاطبان و وسایلی را که باید همراه داشته باشند بنویسید. فاصله بین سطرها حفظ می‌شود.</p>
+<div class="pair"><div>{{ form.category.as_field_group }}</div><div>{{ form.capacity.as_field_group }}</div></div>
+<h2>زمان و مکان</h2><p class="helptext">تاریخ میلادی و ساعت جهانی (UTC)</p>
+<div class="pair"><div>{{ form.starts_at.as_field_group }}</div><div>{{ form.ends_at.as_field_group }}</div></div>
+{{ form.location.as_field_group }}
+</section>
+<aside class="panel"><h2>تصویر رویداد</h2>
+<div class="preview"><img id="photo" alt="پیش‌نمایش تصویر" {% if event.cover %}src="{% url 'cover' event.pk %}"{% else %}hidden{% endif %}>
+<span id="fallback" {% if event.cover %}hidden{% endif %}>تصویر پیش‌فرض دسته‌بندی</span></div>
+<p class="helptext">تصویر افقی JPG، PNG یا WebP تا ۵ مگابایت و ۲۰ مگاپیکسل</p>
+{{ form.cover_file.errors }}
+<div class="picker"><label for="id_cover_file">انتخاب تصویر</label>{{ form.cover_file }}</div>
+<p id="filename" class="helptext" aria-live="polite"></p>
+{% if event.cover %}{{ form.remove_cover.errors }}<label class="toggle">{{ form.remove_cover }} حذف تصویر فعلی</label>{% endif %}
+<h2>پیش‌نمایش متن</h2><strong id="preview-title"></strong><p id="preview-copy"></p>
+<div class="actions"><button>ذخیره رویداد</button><a href="{% url 'my_events' %}">انصراف</a></div></aside>
+</form><script src="{% static 'editor.js' %}"></script>{% endblock %}

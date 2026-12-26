@@ -19,6 +19,53 @@ def make_user(name, role=User.Role.STUDENT):
     return User.objects.create_user(username=name, password='TestPass123!', role=role)
 
 class RulesTest(TestCase):
+    def test_dashboard_and_event_cover(self):
+        from io import BytesIO
+        from PIL import Image
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        self.client.force_login(self.owner)
+        url = reverse('event_edit', args=[self.event.pk])
+        self.assertContains(self.client.get(url), 'multipart/form-data')
+        self.assertFalse(self.client.get(url).context['form'].is_bound)
+        image = BytesIO()
+        Image.new('RGB', (40, 20), 'blue').save(image, 'PNG')
+        data = {k: getattr(self.event, k) for k in ('title','description','category','location','capacity')}
+        for key in ('starts_at', 'ends_at'):
+            data[key] = getattr(self.event, key).strftime('%Y-%m-%dT%H:%M')
+        data['cover_file'] = SimpleUploadedFile('cover.png', b'bad')
+        self.assertEqual(self.client.post(url, data).status_code, 200)
+        data['cover_file'] = SimpleUploadedFile('cover.png', image.getvalue())
+        self.assertEqual(self.client.post(url, data).status_code, 302)
+        photo = reverse('cover', args=[self.event.pk])
+        self.assertEqual(self.client.get(photo)['Content-Type'], 'image/webp')
+        self.assertContains(self.client.get('/'), photo)
+        self.assertContains(self.client.get('/my-events/'), photo)
+        self.assertEqual(self.client.get('/admin/events/').status_code, 403)
+        self.client.force_login(make_user('manager', User.Role.ADMIN))
+        self.assertContains(self.client.get('/admin/events/?filter=upcoming'), self.event.title)
+        self.assertContains(self.client.get('/admin/'), '/admin/events/')
+        self.assertRedirects(self.client.get('/my-events/'), '/admin/events/')
+        self.assertContains(self.client.get('/admin/events/'), url)
+        self.assertEqual(self.client.get(url).status_code, 200)
+        data.pop('cover_file')
+        self.assertEqual(self.client.post(url, dict(data, remove_cover='on', title='Updated')).status_code, 302)
+        self.event.refresh_from_db()
+        self.assertEqual(self.event.title, 'Updated')
+        self.assertEqual(self.event.owner, self.owner)
+        self.assertEqual(self.client.get(reverse('survey', args=[self.event.pk])).status_code, 403)
+        self.assertEqual(self.client.get(photo).status_code, 404)
+
+    def test_home_survey_filter_preserves_capacity(self):
+        s.add_question(self.owner, self.event.pk, 'First')
+        s.add_question(self.owner, self.event.pk, 'Second')
+        s.register(self.a, self.event.pk)
+        s.register(self.b, self.event.pk)
+        make_event(self.other)
+        page = self.client.get('/?scope=survey')
+        self.assertEqual(len(page.context['cards']), 1)
+        self.assertEqual(page.context['cards'][0]['remaining'], 0)
+        self.assertContains(page, '۲ سؤال')
+
     @classmethod
     def setUpTestData(cls):
         cls.owner = make_user('organizer', User.Role.ORGANIZER)
@@ -67,7 +114,7 @@ class RulesTest(TestCase):
         s.cancel_event(self.owner, self.event.pk)
         self.client.force_login(self.a)
         self.assertNotContains(self.client.get(reverse('index')), self.event.title)
-        self.assertContains(self.client.get(reverse('my_events')), 'Cancelled')
+        self.assertContains(self.client.get(reverse('my_events')), 'لغوشده')
         with self.assertRaises(ValidationError): s.register(self.b, self.event.pk)
 
     def test_role_and_ownership(self):
@@ -118,6 +165,56 @@ class RulesTest(TestCase):
         self.a.refresh_from_db()
         self.assertEqual(self.a.role, User.Role.ORGANIZER)
         self.assertFalse(self.a.is_staff)
+
+    def test_survey_registration_and_privacy(self):
+        question = s.add_question(self.owner, self.event.pk, 'تجربه شما؟', True)
+        url = reverse('survey', args=[self.event.pk])
+        self.client.force_login(self.a)
+        post = reverse('register', args=[self.event.pk])
+        self.assertContains(self.client.get(reverse('detail', args=[self.event.pk])), question.prompt)
+        self.assertEqual(self.client.post(post, {f'q_{question.pk}': '  '}).status_code, 200)
+        self.assertFalse(self.event.registrations.exists())
+        self.assertEqual(self.client.post(post, {f'q_{question.pk}': 'private response'}).status_code, 302)
+        for user in (self.a, self.b, self.other):
+            self.client.force_login(user)
+            self.assertEqual(self.client.get(url).status_code, 403)
+            self.assertEqual(self.client.post(url, {'prompt': 'invalid'}).status_code, 403)
+        self.assertNotContains(self.client.get(reverse('detail', args=[self.event.pk])), 'private response')
+        self.client.force_login(self.owner)
+        self.assertContains(self.client.get(url), 'private response')
+        self.assertEqual(self.client.post(url, {'prompt': 'Optional'}).status_code, 302)
+        self.assertEqual(self.event.questions.count(), 2)
+
+    def test_survey_integrity_and_lifecycle(self):
+        reg = s.register(self.a, self.event.pk)
+        q = s.add_question(self.owner, self.event.pk, 'هدف شما؟', True)
+        other = make_event(self.other)
+        foreign = s.add_question(self.other, other.pk, 'Test')
+        with self.assertRaises(ValidationError):
+            s.register(self.b, self.event.pk, {q.pk: 'valid', foreign.pk: 'wrong'})
+        self.assertEqual(self.event.registrations.count(), 1)
+        with self.assertRaises(PermissionDenied):
+            s.update_answers(self.c, self.event.pk, {q.pk: 'wrong'})
+        self.client.force_login(self.a)
+        self.client.post(reverse('answers', args=[self.event.pk]), {f'q_{q.pk}': 'first'})
+        self.assertEqual(reg.answers.get().text, 'first')
+        waiting = s.register(self.b, self.event.pk, {q.pk: 'second'})
+        s.withdraw(self.a, self.event.pk)
+        self.assertFalse(reg.answers.exists())
+        waiting.refresh_from_db()
+        self.assertEqual(waiting.status, s.C)
+        with self.assertRaises(PermissionDenied):
+            s.archive_question(self.other, self.event.pk, q.pk)
+        s.archive_question(self.owner, self.event.pk, q.pk)
+        self.assertEqual(waiting.answers.get().text, 'second')
+        with self.assertRaises(ValidationError):
+            s.update_answers(self.b, self.event.pk, {q.pk: 'changed'})
+        s.cancel_event(self.owner, self.event.pk)
+        with self.assertRaises(ValidationError):
+            s.add_question(self.owner, self.event.pk, 'closed')
+        with self.assertRaises(ValidationError):
+            s.update_answers(self.b, self.event.pk, {})
+
 
 class ConcurrencyTest(TransactionTestCase):
     def test_simultaneous_registration_respects_capacity(self):

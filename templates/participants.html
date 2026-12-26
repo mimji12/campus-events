@@ -1,4 +1,7 @@
-{% extends 'base.html' %}{% block content %}<section class="panel"><h1>{{ event.title }}</h1>
-<h2>Confirmed</h2><ol>{% for reg in confirmed %}<li>{{ reg.student.username }}</li>{% empty %}<li>No confirmed participants.</li>{% endfor %}</ol>
-<h2>Waiting list</h2><ol>{% for reg in waiting %}<li>{{ reg.student.username }}</li>{% empty %}<li>No waiting participants.</li>{% endfor %}</ol>
-<a href="{% url 'detail' event.pk %}">Back to event</a></section>{% endblock %}
+{% extends 'base.html' %}{% load persian %}{% block content %}
+{% include 'event_nav.html' %}
+<div class="heading"><h1>شرکت‌کنندگان</h1><a href="{% url 'survey' event.pk %}#responses">مشاهده پاسخ‌ها</a></div>
+<div class="pair roster">
+<section class="panel"><h2>ثبت‌نام قطعی <small>{{ confirmed|length|fa_digits }}</small></h2><ol>{% for reg in confirmed %}<li><bdi>{{ reg.student.username }}</bdi></li>{% empty %}<li>هنوز کسی ثبت‌نام قطعی نکرده است.</li>{% endfor %}</ol></section>
+<section class="panel"><h2>صف انتظار <small>{{ waiting|length|fa_digits }}</small></h2><ol>{% for reg in waiting %}<li><bdi>{{ reg.student.username }}</bdi></li>{% empty %}<li>صف انتظار خالی است.</li>{% endfor %}</ol></section>
+</div>{% endblock %}

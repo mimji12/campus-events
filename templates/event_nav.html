@@ -1,0 +1,1 @@
+<nav class="rowlinks"><a href="{% url 'my_events' %}">→ مدیریت رویدادها</a><a href="{% url 'detail' event.pk %}">{{ event.title }}</a>{% if not event.cancelled %}<a href="{% url 'event_edit' event.pk %}">ویرایش</a>{% endif %}<a href="{% url 'participants' event.pk %}">شرکت‌کنندگان</a><a href="{% url 'survey' event.pk %}">پرسش‌نامه و پاسخ‌ها</a></nav>
