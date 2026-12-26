@@ -42,7 +42,7 @@ Open http://127.0.0.1:8000/. Times are shown and entered in UTC. SQLite is the l
 
 ## Demo accounts
 
-All four accounts use the disposable password `CampusDemo!2026`:
+Locally with DEBUG=true, all four accounts use the disposable password `CampusDemo!2026`:
 
 | Username | Role |
 |---|---|
@@ -89,7 +89,7 @@ Django MVT handles requests and templates. Models define persistence and constra
 
 ## Deploy
 
-The included `render.yaml` describes a Render web service and PostgreSQL database. Create a Blueprint from the repository. The Render hostname is automatically added to allowed hosts and trusted CSRF origins. The blueprint generates a random `SECRET_KEY` and supplies `DATABASE_URL`. `DB_SSLMODE` defaults to `require`; the blueprint uses `prefer` for Render's internal network. Build runs collectstatic; startup runs migrations and Gunicorn. For a disposable classroom deployment, set `SEED_DEMO=true` to create the documented demo accounts at startup. This grants public access to the demo admin account; never enable it on a system containing private data. Check hosting plans and database expiration before provisioning. Never commit secrets or .env files.
+The included `render.yaml` describes a Render web service and PostgreSQL database. Create a Blueprint from the repository. The Render hostname is automatically added to allowed hosts and trusted CSRF origins. The blueprint generates a random `SECRET_KEY` and supplies `DATABASE_URL`. `DB_SSLMODE` defaults to `require`; the blueprint uses `prefer` for Render's internal network. Build runs collectstatic; startup runs migrations and Gunicorn. With DEBUG=false, the initial seed only runs on an empty user table. Render generates separate private passwords for admin_demo (INITIAL_ADMIN_PASSWORD) and organizer_demo (INITIAL_ORGANIZER_PASSWORD) in the service Environment panel. Student samples cannot log in online. Set SEED_DEMO=false before first launch for a blank installation. Check hosting plans and database expiration before provisioning. Never commit secrets or .env files.
 
 ## AI use
 
