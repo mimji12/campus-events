@@ -234,3 +234,16 @@ class ConcurrencyTest(TransactionTestCase):
         self.assertEqual(results.count(s.C), 2)
         self.assertEqual(results.count(s.W), 4)
         self.assertEqual(Registration.objects.filter(event=event, status=s.C).count(), 2)
+
+class DeploymentTests(TestCase):
+    def test_private_initial_accounts(self):
+        from unittest.mock import patch
+        from django.core.management import call_command
+        with self.settings(DEBUG=False), patch.dict('os.environ', {
+                'INITIAL_ADMIN_PASSWORD': 'a' * 32, 'INITIAL_ORGANIZER_PASSWORD': 'b' * 32}):
+            call_command('seed_demo')
+            call_command('seed_demo')
+            self.assertEqual(Event.objects.count(), 12)
+            self.assertTrue(User.objects.get(username='admin_demo').check_password('a' * 32))
+            self.assertTrue(User.objects.get(username='organizer_demo').check_password('b' * 32))
+            self.assertFalse(User.objects.get(username='student_demo').has_usable_password())

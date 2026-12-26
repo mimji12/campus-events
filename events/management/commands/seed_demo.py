@@ -1,4 +1,8 @@
+import os
 from datetime import timedelta
+from django.conf import settings
+from django.core.management.base import CommandError
+from django.db import transaction
 from django.core.management.base import BaseCommand
 from django.utils import timezone
 from events.models import User, Event
@@ -7,13 +11,22 @@ from events import services
 class Command(BaseCommand):
     help = 'Create disposable demo accounts and sample events; never use on a private production system.'
 
+    @transaction.atomic
     def handle(self, *args, **options):
+        passwords = {}
+        if not settings.DEBUG:
+            if User.objects.exists():
+                return
+            passwords = {'admin_demo': os.getenv('INITIAL_ADMIN_PASSWORD'),
+                         'organizer_demo': os.getenv('INITIAL_ORGANIZER_PASSWORD')}
+            if any(not p or len(p) < 20 for p in passwords.values()):
+                raise CommandError('Initial deployment passwords are missing or too short.')
         users = {}
         for username, role in [('student_demo', User.Role.STUDENT), ('organizer_demo', User.Role.ORGANIZER),
                                ('admin_demo', User.Role.ADMIN), ('student_queue', User.Role.STUDENT)]:
             user, created = User.objects.get_or_create(username=username, defaults={'role': role})
             if created:
-                user.set_password('CampusDemo!2026')
+                user.set_password(passwords.get(username) if not settings.DEBUG else 'CampusDemo!2026')
                 user.save()
             users[username] = user
         now = timezone.now()
