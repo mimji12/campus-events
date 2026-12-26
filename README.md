@@ -89,7 +89,7 @@ Django MVT handles requests and templates. Models define persistence and constra
 
 ## Deploy
 
-The included `render.yaml` describes a Render web service and PostgreSQL database. Create a Blueprint from the repository, set `ALLOWED_HOSTS` to the service hostname and `CSRF_TRUSTED_ORIGINS` to its HTTPS origin. The blueprint generates a random `SECRET_KEY` and supplies `DATABASE_URL`. `DB_SSLMODE` defaults to `require`; the blueprint uses `prefer` for Render's internal network. Build runs collectstatic; startup runs migrations and Gunicorn. For a disposable classroom deployment, set `SEED_DEMO=true` to create the documented demo accounts at startup. This grants public access to the demo admin account; never enable it on a system containing private data. Check hosting plans and database expiration before provisioning. Never commit secrets or .env files.
+The included `render.yaml` describes a Render web service and PostgreSQL database. Create a Blueprint from the repository. The Render hostname is automatically added to allowed hosts and trusted CSRF origins. The blueprint generates a random `SECRET_KEY` and supplies `DATABASE_URL`. `DB_SSLMODE` defaults to `require`; the blueprint uses `prefer` for Render's internal network. Build runs collectstatic; startup runs migrations and Gunicorn. For a disposable classroom deployment, set `SEED_DEMO=true` to create the documented demo accounts at startup. This grants public access to the demo admin account; never enable it on a system containing private data. Check hosting plans and database expiration before provisioning. Never commit secrets or .env files.
 
 ## AI use
 
