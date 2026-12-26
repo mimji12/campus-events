@@ -1,0 +1,4 @@
+{% extends 'base.html' %}{% block content %}<section class="panel"><h1>{{ event.title }}</h1>
+<h2>Confirmed</h2><ol>{% for reg in confirmed %}<li>{{ reg.student.username }}</li>{% empty %}<li>No confirmed participants.</li>{% endfor %}</ol>
+<h2>Waiting list</h2><ol>{% for reg in waiting %}<li>{{ reg.student.username }}</li>{% empty %}<li>No waiting participants.</li>{% endfor %}</ol>
+<a href="{% url 'detail' event.pk %}">Back to event</a></section>{% endblock %}

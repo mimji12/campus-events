@@ -1,0 +1,15 @@
+{% extends 'base.html' %}{% block content %}
+<p><a href="{% url 'index' %}">← Explore events</a></p>
+<article class="panel"><span class="badge">{{ event.get_category_display }}</span><h1>{{ event.title }}</h1>
+{% if event.cancelled %}<p class="notice">Cancelled</p>{% endif %}
+<p>{{ event.description|linebreaksbr }}</p><dl><dt>Starts</dt><dd>{{ event.starts_at|date:"F j, Y H:i" }} UTC</dd>
+<dt>Ends</dt><dd>{{ event.ends_at|date:"F j, Y H:i" }} UTC</dd><dt>Location</dt><dd>{{ event.location }}</dd>
+<dt>Capacity</dt><dd>{{ remaining }} of {{ event.capacity }} seats available</dd></dl>
+{% if user.role == 'student' %}<p>Status: {% if status == 'confirmed' %}Confirmed{% elif status == 'waitlisted' %}Waitlisted · Position {{ position }}{% else %}Not registered{% endif %}</p>
+{% if open %}{% if status %}<form method="post" action="{% url 'withdraw' event.pk %}">{% csrf_token %}<button class="danger">Cancel registration</button></form>
+{% else %}<form method="post" action="{% url 'register' event.pk %}">{% csrf_token %}<button>Register</button></form>{% endif %}{% endif %}
+{% elif not user.is_authenticated %}<a class="btn" href="{% url 'login' %}">Log in to register</a>{% endif %}
+{% if owner and user.role == 'organizer' %}<div class="actions">
+<a class="btn" href="{% url 'event_edit' event.pk %}">Edit</a><a href="{% url 'participants' event.pk %}">Participants</a>
+{% if not event.cancelled %}<form method="post" action="{% url 'event_cancel' event.pk %}">{% csrf_token %}<button class="danger">Cancel event</button></form>{% endif %}</div>{% endif %}
+</article>{% endblock %}

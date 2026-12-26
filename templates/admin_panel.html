@@ -1,0 +1,11 @@
+{% extends 'base.html' %}{% block head %}<style>
+.panel .card{margin-bottom:14px}.card form{display:flex;align-items:end;gap:12px;flex-wrap:wrap;width:100%;margin:12px 0 0}
+.card input[type=checkbox]{display:inline;width:auto;vertical-align:middle}
+</style>{% endblock %}{% block content %}<section class="panel"><h1>Administration</h1>
+<h2>User management</h2>{% for member in users %}<article class="card">
+<strong>{{ member.username }}</strong><span>{{ member.get_role_display }} · {% if member.is_active %}Active{% else %}Inactive{% endif %}</span>
+{% if member.role != 'admin' %}<form method="post" action="{% url 'admin_user' member.pk %}">{% csrf_token %}
+<label>Role<select name="role"><option value="student" {% if member.role == 'student' %}selected{% endif %}>Student</option>
+<option value="organizer" {% if member.role == 'organizer' %}selected{% endif %}>Organizer</option></select></label>
+<label><input type="checkbox" name="active" {% if member.is_active %}checked{% endif %}> Active</label><button>Update user</button></form>{% endif %}</article>
+{% empty %}<p>No users.</p>{% endfor %}</section>{% endblock %}

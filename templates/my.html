@@ -1,0 +1,5 @@
+{% extends 'base.html' %}{% block content %}<h1>My events</h1>
+{% if user.role == 'organizer' %}<div class="grid">{% for event in owned %}<article class="card"><h3><a href="{% url 'detail' event.pk %}">{{ event.title }}</a></h3>
+<p>{{ event.confirmed }} confirmed · Capacity {{ event.capacity }}</p>{% if event.cancelled %}<span class="badge">Cancelled</span>{% endif %}</article>{% empty %}<p>No events yet.</p>{% endfor %}</div>
+{% else %}<div class="grid">{% for row in rows %}<article class="card"><h3><a href="{% url 'detail' row.event.pk %}">{{ row.event.title }}</a></h3>
+<p>{% if row.event.cancelled %}Cancelled{% else %}{{ row.status }}{% if row.position %} · Position {{ row.position }}{% endif %}{% endif %}</p></article>{% empty %}<p>No registrations yet.</p>{% endfor %}</div>{% endif %}{% endblock %}

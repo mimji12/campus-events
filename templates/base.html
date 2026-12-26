@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Campus Events{% endblock %}</title>
+{% load static %}<link rel="stylesheet" href="{% static 'site.css' %}">{% block head %}{% endblock %}</head>
+<body><header><nav class="wrap"><a class="brand" href="{% url 'index' %}"><span class="mark">C</span> Campus Events</a>
+<div class="navlinks"><a href="{% url 'index' %}">Explore</a>
+{% if user.is_authenticated %}
+{% if user.role != 'admin' %}<a href="{% url 'my_events' %}">My events</a>{% else %}<a href="/admin/">Admin panel</a>{% endif %}
+{% if user.role == 'organizer' %}<a href="{% url 'event_new' %}">Create event</a>{% endif %}
+<span class="identity">{{ user.username }} · {{ user.get_role_display }}</span>
+<form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="link">Log out</button></form>
+{% else %}<a href="{% url 'login' %}">Log in</a><a class="btn" href="{% url 'signup' %}">Sign up</a>{% endif %}</div></nav></header>
+<main class="wrap">{% for message in messages %}<p class="notice">{{ message }}</p>{% endfor %}{% block content %}{% endblock %}</main>
+<footer class="wrap">Campus Events · University community</footer></body></html>
